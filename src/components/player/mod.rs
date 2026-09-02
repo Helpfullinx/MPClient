@@ -9,7 +9,7 @@ use crate::network::net_message::{BitMask, NetworkMessage, SequenceNumber, CUdpT
 use crate::network::net_reconciliation::{StateTimeline, ObjectState, MISS_PREDICT_LIMIT, BUFFER_SIZE, get_next_sequence_num};
 use bevy::asset::{AssetServer, Assets};
 use bevy::input::ButtonInput;
-use bevy::prelude::{error, info, warn, AnimationGraph, AnimationGraphHandle, AnimationNodeIndex, AnimationPlayer, Camera, Capsule3d, ChildOf, Command, Component, Dir3, Entity, Gizmos, GlobalTransform, Handle, Local, Node, Reflect, Resource, Scene, SceneRoot, Single, Time, Val, Vec2, Vec3, World};
+use bevy::prelude::{error, info, warn, AnimationGraph, AnimationGraphHandle, AnimationNodeIndex, AnimationPlayer, Camera, Capsule3d, ChildOf, Command, Component, Dir3, Entity, FontSource, Gizmos, GlobalTransform, Handle, Local, Node, Reflect, Resource, Scene, Single, Time, Val, Vec2, Vec3, World, WorldAssetRoot};
 use bevy::prelude::{
     Camera3d, Commands, KeyCode, Mesh3d, MeshMaterial3d, Query, ReflectResource, Res, ResMut, Text, TextLayout, Transform, With,
 };
@@ -18,7 +18,8 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use std::f32::consts::PI;
 use std::time::Duration;
 use avian3d::math::Quaternion;
-use avian3d::prelude::{Collider, CollisionLayers, Friction, LayerMask, LinearVelocity, LockedAxes, Physics, PhysicsSchedule, Position, RigidBody, Rotation, ShapeCastConfig, Sleeping, SpatialQueryFilter, SpatialQueryPipeline};
+use avian3d::prelude::{Collider, CollisionLayers, Friction, LayerMask, LinearVelocity, LockedAxes, Physics, PhysicsSchedule, Position, RigidBody, Rotation, ShapeCastConfig, Sleeping, SpatialQueryFilter};
+use avian3d::spatial_query::SpatialQuery;
 use bevy::color::palettes::basic::{BLACK, PURPLE, WHITE};
 use bevy::color::palettes::css::{RED, YELLOW};
 use bevy::gltf::GltfAssetLabel;
@@ -26,7 +27,7 @@ use bevy::input::mouse::{AccumulatedMouseMotion, MouseMotion};
 use bevy::log::tracing_subscriber::fmt::time;
 use bevy::math::EulerRot::YXZ;
 use bevy::math::{Isometry3d, Quat};
-use bevy::text::{FontSmoothing, TextFont};
+use bevy::text::{FontSize, FontSmoothing, TextFont};
 use bevy::ui::PositionType;
 use bevy::utils::default;
 use crate::client_plugin::DefaultFont;
@@ -311,7 +312,7 @@ fn apply_gravity(
 }
 
 fn apply_constraint_solver(
-    spatial_query: &Res<SpatialQueryPipeline>,
+    spatial_query: &SpatialQuery,
     player_predicted_state: &mut PredictedPlayerState,
     collider: &Collider,
     // gizmos: &mut Gizmos,
@@ -387,7 +388,7 @@ fn apply_player_movement_input(
 pub fn player_controller(
     mut player_info: ResMut<PlayerInfo>,
     mut players: Query<(&Id, &mut PredictedPlayerState, &mut CameraInfo, &mut PlayerAnimationState, &Collider), With<PlayerMarker>>,
-    spatial_query: Res<SpatialQueryPipeline>,
+    spatial_query: SpatialQuery,
     mut hud: Query<&mut Text, With<Hud>>,
     mut connection: Single<&mut UdpConnection<CUdpType>>,
     state_timeline: Res<StateTimeline>,
@@ -440,7 +441,7 @@ pub fn resimulate_player(
     received_seq_num: SequenceNumber,
     mut predicted_player_state: &mut PredictedPlayerState,
     collider: &Collider,
-    spatial_query: &Res<SpatialQueryPipeline>,
+    spatial_query: &SpatialQuery,
     time: &Res<Time>
 ) {
     let mut circular_index;
@@ -503,7 +504,6 @@ pub fn reconcile_player(
     client_players: &mut Query<(&mut Transform, &Id, Entity, &CameraInfo, &mut PlayerAnimationState, &mut PredictedPlayerState, &Collider), With<PlayerMarker>>,
     player_info: &Res<PlayerInfo>,
     mut state_timeline: &mut ResMut<StateTimeline>,
-    spatial_query: &Res<SpatialQueryPipeline>,
     time: &Res<Time>
 ) {
     let server_player_state = server_players.get(&player_info.current_player_id);
@@ -670,7 +670,7 @@ pub fn update_players(
                 PlayerMarker
             )).with_children( |parent| {
                 parent.spawn((
-                    SceneRoot(asset_server.load(GltfAssetLabel::Scene(0).from_asset("meshes\\player.glb"))),
+                    WorldAssetRoot(asset_server.load(GltfAssetLabel::Scene(0).from_asset("meshes\\player.glb"))),
                     Transform::from_xyz(0.0, -1.0, 0.0).with_rotation(Quat::from_euler(YXZ, PI, 0.0, 0.0)).with_scale(bevy::math::Vec3::splat(0.15)),
                 ));
             }).id();
@@ -685,11 +685,12 @@ pub fn update_players(
                 parent.spawn((
                     Text::new(p.0.0.to_string()),
                     TextFont{
-                        font: default_font.0.clone(),
-                        font_size: 20.0,
+                        font: FontSource::Handle(default_font.0.clone()),
+                        font_size: FontSize::Px(20.0),
                         weight: Default::default(),
                         font_smoothing: FontSmoothing::None,
                         font_features: Default::default(),
+                        ..default()
                     },
                     Node {
                         position_type: PositionType::Absolute,

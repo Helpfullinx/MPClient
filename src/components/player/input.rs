@@ -1,5 +1,4 @@
-use bevy::input::keyboard::KeyboardInput;
-use bevy::input::mouse::{AccumulatedMouseMotion, MouseMotion};
+use bevy::input::mouse::{AccumulatedMouseMotion};
 use bevy::prelude::{ButtonInput, KeyCode, Res, ResMut, Vec2};
 use crate::components::player::{MovementState, PlayerInfo};
 

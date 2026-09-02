@@ -187,11 +187,11 @@ pub fn server_tcp_net_receive(
                         });
                     }
                     None => {
-                        let mut conn = TcpConnection::<STcpType>::new(Some(stream));
-                        conn.input_packet_buffer.push_back(Packet {
-                            bytes: bytes.clone(),
-                        });
-                        commands.spawn(conn);
+                        // let mut conn = TcpConnection::<STcpType>::new(Some(stream));
+                        // conn.input_packet_buffer.push_back(Packet {
+                        //     bytes: bytes.clone(),
+                        // });
+                        // commands.spawn(conn);
                     }
                 }
             }

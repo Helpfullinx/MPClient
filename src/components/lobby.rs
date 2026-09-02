@@ -1,8 +1,8 @@
-use rand::Rng;
+use rand::{Rng, RngExt};
 use avian3d::prelude::{Collider, Friction, LinearVelocity, LockedAxes, RigidBody};
-use bevy::input::ButtonState;
+use bevy::input::{ButtonInput, ButtonState};
 use bevy::input::keyboard::KeyboardInput;
-use bevy::prelude::{Commands, KeyCode, MessageReader, Single, Transform};
+use bevy::prelude::{info, Commands, KeyCode, MessageReader, Res, Single, Transform};
 use crate::components::camera::CameraInfo;
 use crate::components::common::Id;
 use crate::components::player::animation::{AnimationState, PlayerAnimationState};
@@ -12,21 +12,13 @@ use crate::network::net_message::{CTcpType, NetworkMessage, STcpType};
 
 const LOBBY_ID: u32 = 1;
 pub fn join_lobby(
-    mut keyboard_input: MessageReader<KeyboardInput>,
+    keyboard: Res<ButtonInput<KeyCode>>,
     mut connection: Single<&mut TcpConnection<CTcpType>>,
 ) {
-    for k in keyboard_input.read() {
-        if k.state == ButtonState::Released {
-            continue;
-        };
-
-        match k.key_code {
-            KeyCode::KeyJ => {
-                if connection.stream.is_some() {
-                    connection.add_message(NetworkMessage(CTcpType::Join { lobby_id: Id(LOBBY_ID) }));
-                }
-            }
-            _ => {}
+    if keyboard.just_pressed(KeyCode::KeyJ) {
+        info!("Join lobby {:?}", LOBBY_ID);
+        if connection.stream.is_some() {
+            connection.add_message(NetworkMessage(CTcpType::Join { lobby_id: Id(LOBBY_ID) }));
         }
     }
 }

@@ -1,7 +1,8 @@
 use std::cmp::min;
 use std::collections::HashMap;
 use std::time::SystemTime;
-use avian3d::prelude::{Collider, LinearVelocity, Position, Rotation, SpatialQueryPipeline};
+use avian3d::prelude::{Collider, LinearVelocity, Position, Rotation};
+use avian3d::spatial_query::SpatialQuery;
 use crate::components::chat::{Chat, client_add_chat_message, server_add_chat_message};
 use crate::components::common::Id;
 use crate::components::player::{PlayerInfo, reconcile_player, set_player_id, update_players, PlayerMarker, PredictedPlayerState, PlayerState, PendingInputs, PlayerInput};
@@ -41,7 +42,7 @@ pub fn client_handle_udp_message(
     mut reconcile_buffer: ResMut<StateTimeline>,
     default_font: Res<DefaultFont>,
     player_info: Res<PlayerInfo>,
-    spatial_query: Res<SpatialQueryPipeline>,
+    spatial_query: SpatialQuery,
     time: Res<Time>,
 ) {
     while let Some(p) = connection.input_packet_buffer.pop_front() {
@@ -80,7 +81,6 @@ pub fn client_handle_udp_message(
                         &mut client_players,
                         &player_info,
                         &mut reconcile_buffer,
-                        &spatial_query,
                         &time
                     );
                     update_players(

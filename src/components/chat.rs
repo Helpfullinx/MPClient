@@ -3,7 +3,7 @@ use crate::network::net_manage::TcpConnection;
 use crate::network::net_message::{NetworkMessage, CTcpType, STcpType};
 use bevy::input::keyboard::{Key, KeyboardInput};
 use bevy::input::ButtonState;
-use bevy::prelude::{Changed, Component, KeyCode, Local, MessageReader, Query, Res, ResMut, Single, Text, With};
+use bevy::prelude::{info, Changed, Component, KeyCode, Local, MessageReader, Query, Res, ResMut, Single, Text, With};
 use serde::{Deserialize, Serialize};
 use std::collections::VecDeque;
 use crate::components::common::Id;
@@ -42,6 +42,9 @@ pub fn chat_window(
                     message_buffer.pop();
                 }
                 Key::Enter => {
+                    info!("Message sent: {:?}", message_buffer);
+
+                    // Pushes current chat buffer to message pool
                     if connection.stream.is_some() {
                         connection.add_message(
                             NetworkMessage(CTcpType::ChatMessage {

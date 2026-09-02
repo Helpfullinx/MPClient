@@ -12,9 +12,9 @@ use bevy::dev_tools::fps_overlay::FpsOverlayPlugin;
 use bevy::image::Image;
 use bevy::math::{Quat, Vec3};
 use bevy::pbr::{MeshMaterial3d, StandardMaterial};
-use bevy::prelude::{default, Camera3d, Commands, Cuboid, DirectionalLight, Fixed, Font, Mesh, Mesh3d, Msaa, Node, Plugin, PositionType, Query, Res, ResMut, Resource, Text, TextFont, Time, Transform, Val};
+use bevy::prelude::{default, Camera3d, Commands, Cuboid, DirectionalLight, Fixed, Font, FontSource, Mesh, Mesh3d, Msaa, Node, Plugin, PositionType, Query, Res, ResMut, Resource, Text, TextFont, Time, Transform, Val};
 use bevy::render::render_resource::{TextureViewDescriptor, TextureViewDimension};
-use bevy::text::FontSmoothing;
+use bevy::text::{FontSize, FontSmoothing};
 use bevy_inspector_egui::bevy_egui::EguiPlugin;
 use bevy_inspector_egui::quick::WorldInspectorPlugin;
 use crate::components::player::plugin::PlayerPlugin;
@@ -23,13 +23,15 @@ use crate::components::CollisionLayer;
 use crate::components::hud::Hud;
 use crate::components::lobby::join_lobby;
 use crate::components::weapon::Weapon;
-use crate::network::net_plugin::{NetworkConfig, NetworkPlugin, RemoteAddress};
+use crate::network::net_plugin::{NetworkConfig, NetworkPlugin};
 use crate::network::net_plugin::HostType::Client;
 
 #[derive(Resource)]
 pub struct DefaultFont(pub Handle<Font>);
 
-pub struct ClientPlugin;
+pub struct ClientPlugin {
+    pub(crate) remote_address: Option<String>
+}
 
 impl Plugin for ClientPlugin {
     fn build(&self, app: &mut App) {
@@ -40,22 +42,15 @@ impl Plugin for ClientPlugin {
             WorldInspectorPlugin::new(),
             FpsOverlayPlugin::default(),
             PhysicsDebugPlugin::default(),
-            NetworkPlugin::new(NetworkConfig{ host_type: Client }),
+            NetworkPlugin::new(NetworkConfig{ host_type: Client , remote_adress: self.remote_address.clone()}),
             PlayerPlugin
         ));
         app.insert_resource(Time::<Fixed>::from_hz(60.0));
         app.insert_resource(Time::<Physics>::default());
         app.insert_resource(DefaultFont(Handle::default()));
-        app.insert_resource(RemoteAddress("127.0.0.1:4444".to_string()/*remote_address.clone()*/));
+        app.add_systems(Update,(asset_loaded, join_lobby));
+        app.add_systems(FixedUpdate, chat_window);
         app.add_systems(Startup, setup);
-        app.add_systems(Update, asset_loaded);
-        app.add_systems(
-            FixedUpdate,
-            (
-                join_lobby,
-                chat_window
-            )
-        );
     }
 }
 
@@ -80,7 +75,7 @@ fn setup(
         // TemporalJitter::default(),
         Transform::from_xyz(10.0, 10.0, 10.0).looking_at(Vec3::ZERO, Vec3::Y),
         Skybox {
-            image: skybox_handle.clone(),
+            image: Some(skybox_handle.clone()),
             brightness: 1000.0,
             ..default()
         },
@@ -105,7 +100,6 @@ fn setup(
     commands.spawn((
         DirectionalLight {
             illuminance: 32000.0,
-            shadows_enabled: true,
             ..default()
         },
         Transform::from_xyz(0.0, 2.0, 0.0).with_rotation(Quat::from_rotation_x(-PI / 4.)),
@@ -116,8 +110,8 @@ fn setup(
         Hud,
         Text::new(""),
         TextFont {
-            font: default_font.0.clone(),
-            font_size: 20.0,
+            font: FontSource::Handle(default_font.0.clone()),
+            font_size: FontSize::Px(20.0),
             font_smoothing: FontSmoothing::None,
             ..default()
         },
@@ -136,8 +130,8 @@ fn setup(
         },
         Text::new(""),
         TextFont {
-            font: default_font.0.clone(),
-            font_size: 20.0,
+            font: FontSource::Handle(default_font.0.clone()),
+            font_size: FontSize::Px(20.0),
             font_smoothing: FontSmoothing::None,
             ..default()
         },
@@ -165,11 +159,11 @@ fn asset_loaded(
     mut skyboxes: Query<&mut Skybox>,
 ) {
     if !cubemap.is_loaded && asset_server.load_state(&cubemap.image_handle).is_loaded() {
-        let image = images.get_mut(&cubemap.image_handle).unwrap();
-        // NOTE: PNGs do not have any metadata that could indicate they contain a cubemap texture,
-        // so they appear as one texture. The following code reconfigures the texture as necessary.
+        let mut image = images.get_mut(&cubemap.image_handle).unwrap();
+        let h = image.height();
+        let w = image.width();
         if image.texture_descriptor.array_layer_count() == 1 {
-            _ = image.reinterpret_stacked_2d_as_array(image.height() / image.width());
+            _ = image.reinterpret_stacked_2d_as_array(h / w);
             image.texture_view_descriptor = Some(TextureViewDescriptor {
                 dimension: Some(TextureViewDimension::Cube),
                 ..default()
@@ -177,7 +171,7 @@ fn asset_loaded(
         }
 
         for mut skybox in &mut skyboxes {
-            skybox.image = cubemap.image_handle.clone();
+            skybox.image = Some(cubemap.image_handle.clone());
         }
 
         cubemap.is_loaded = true;

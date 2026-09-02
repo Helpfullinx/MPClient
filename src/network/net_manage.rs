@@ -166,6 +166,7 @@ pub async fn start_tcp_connection(
     remote_addr: SocketAddr,
     mut outbound: Receiver<(Vec<u8>, Arc<TcpStream>)>,
     inbound: Sender<(Vec<u8>, Arc<TcpStream>)>,
+    connection_tx: Sender<Arc<TcpStream>>,
 ) -> Result<(), Error> {
     let socket = TcpSocket::new_v4()?;
 
@@ -181,11 +182,9 @@ pub async fn start_tcp_connection(
                 // Get the ready-ness value for the stream
                 let stream = Arc::new(stream);
 
-                // Save stream
-                let _ = inbound_accept.send((vec![], stream.clone())).await;
-
+                connection_tx.send(stream.clone()).await.expect("Unable to send connection stream internally...");
+                
                 // Spawn a task dedicated to continuously reading from this client
-                let inbound_task = inbound_accept.clone();
                 let stream_task = stream.clone();
                 let mut read_buf = vec![0u8; 1024];
                 loop {
@@ -194,7 +193,7 @@ pub async fn start_tcp_connection(
                         match stream_task.try_read(&mut read_buf) {
                             Ok(0) => { break }
                             Ok(len) => {
-                                let _ = inbound_task
+                                let _ = inbound_accept
                                     .send((read_buf[..len].to_vec(), stream_task.clone()))
                                     .await;
                             }

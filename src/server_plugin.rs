@@ -1,14 +1,13 @@
 use std::collections::VecDeque;
 use avian3d::PhysicsPlugins;
-use avian3d::prelude::{Collider, CollisionLayers, LayerMask, Physics, PhysicsTime, RigidBody};
+use avian3d::prelude::{Collider, CollisionLayers, LayerMask, Physics, RigidBody};
 use bevy::app::App;
 use bevy::log::LogPlugin;
 use bevy::MinimalPlugins;
-use bevy::prelude::{AssetPlugin, Assets, Commands, Fixed, Mesh, Plugin, Startup, Time, Transform, TransformPlugin, Update};
+use bevy::prelude::{AssetEvent, AssetPlugin, Assets, Commands, Fixed, Mesh, Plugin, Startup, Time, Transform, TransformPlugin};
 use bevy::scene::ScenePlugin;
 use crate::components::chat::Chat;
 use crate::components::CollisionLayer;
-use crate::components::player::plugin::PlayerPlugin;
 use crate::network::net_plugin::{HostType, NetworkConfig, NetworkPlugin};
 
 pub struct ServerPlugin;
@@ -22,12 +21,15 @@ impl Plugin for ServerPlugin {
             ScenePlugin,
             LogPlugin::default(),
             PhysicsPlugins::default(),
-            NetworkPlugin::new(NetworkConfig{ host_type: HostType::Server }),
-            PlayerPlugin,
+            NetworkPlugin::new(NetworkConfig{ host_type: HostType::Server, remote_adress: None }),
         ));
+
         app.init_resource::<Assets<Mesh>>();
+        app.add_message::<AssetEvent<Mesh>>();
+
         app.insert_resource(Time::<Fixed>::from_hz(60.0));
         app.insert_resource(Time::<Physics>::default());
+
         app.add_systems(Startup, setup);
     }
 }

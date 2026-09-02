@@ -1,6 +1,7 @@
 use std::ops::Neg;
 use avian3d::math::Quaternion;
-use avian3d::prelude::{LayerMask, SpatialQueryFilter, SpatialQueryPipeline};
+use avian3d::prelude::{LayerMask, SpatialQueryFilter};
+use avian3d::spatial_query::SpatialQuery;
 use bevy::color::palettes::css::{BLACK, BLUE, YELLOW};
 use bevy::input::ButtonState;
 use bevy::input::keyboard::KeyboardInput;
@@ -40,7 +41,7 @@ impl Weapon {
 
 pub fn weapon_controller(
     weapon: Single<&mut Weapon>,
-    spatial_query: Res<SpatialQueryPipeline>,
+    spatial_query: SpatialQuery,
     mut mouse_input: MessageReader<MouseButtonInput>,
     camera_transform: Single<&Transform, With<Camera3d>>,
     player_marker_query: Query<&PlayerMarker>,
